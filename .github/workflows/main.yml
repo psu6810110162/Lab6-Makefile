@@ -1,0 +1,56 @@
+name: Lab6 CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Build website
+        run: |
+          mkdir -p dist
+          echo '<html><body><h1>Lab 6.1 CI/CD Success!</h1></body></html>' > dist/index.html
+
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download website
+        uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+
+      - name: Test website
+        run: |
+          tar -xf artifact.tar
+          test -f index.html
+          grep -q "CI/CD Success" index.html
+          echo "Test passed!"
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy website
+        id: deployment
+        uses: actions/deploy-pages@v4
